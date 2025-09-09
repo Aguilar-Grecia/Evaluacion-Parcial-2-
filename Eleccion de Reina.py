@@ -16,19 +16,27 @@ class Candidata:
     def puntaje_final(self):
         if not self.calificacion:
             return 0
-        return sum(c.promedio() for c in self.calificacion) / len(self.calificacion)
+        total = sum(c.promedio() for c in self.calificacion)
+        return total / len(self.calificacion)
+
+    def mostrar_info(self):
+        return f"{self.codigo} - {self.nombre} ({self.municipio})"
 
 class Jurado:
     def __init__(self, nombre, especialidad):
         self.nombre = nombre
         self.especialidad = especialidad
 
+    def calificar(self, candidata, cultura, proyeccion, entrevista):
+        return Calificacion(self, candidata, cultura, proyeccion, entrevista)
+
 class Calificacion:
-    def __init__(self, jurado, cultura, proyeccion, entrevista):
+    def __init__(self, jurado, candidata, cultura, proyeccion, entrevista):
         self.jurado = jurado
-        self.cultura = float(cultura)
-        self.proyeccion = float(proyeccion)
-        self.entrevista = float(entrevista)
+        self.cultura = cultura
+        self.proyeccion = proyeccion
+        self.entrevista = entrevista
+        self.candidata = candidata
 
     def promedio(self):
         return (self.cultura + self.proyeccion + self.entrevista) / 3
@@ -44,26 +52,23 @@ class Concurso:
     def agregar_jurado(self, jurado):
         self.jurados.append(jurado)
 
+    def obtener_puntaje(self, candidata):
+        return candidata.puntaje_final()
+
     def ranking(self):
-        return sorted(self.candidatas, key=lambda c: c.puntaje_final())
+        candidatas_ordanadas = self.candidatas[:]
+        candidatas_ordanadas.sort(key=self.obtener_puntaje, reverse=True)
+        return candidatas_ordanadas
 
-    def guardar(self, archivo="concurso.csv"):
-        with open(archivo, "w", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
-            writer.writerow(["codigo", "nombre", "edad", "institucion", "municipio", "puntaje"])
-            for c in self.candidatas:
-                writer.writerow(c.codigo, c.nombre, c.edad, c.institucion, c.municipio, c.puntaje_final())
+    def guardar(self, archivo="concurso.txt"):
+        with open(archivo, "w", encoding="utf-8") as f:
+            for candidata in self.candidatas:
+                f.write(f"CANDIDATA|{candidata.codigo}|{candidata.nombre}|{candidata.edad}|{candidata.institucion}|{candidata.municipio}|{candidata.puntaje_final()}\n")
+            for jurado in self.jurados:
+                f.write(f"JURADO|{jurado.nombre}|{jurado.especialidad}\n")
 
-    def cargar(self, archivo="concurso.csv"):
-        self.candidatas.clear()
-        try:
-            with (open(archivo, "r", encoding="utf-8") as f):
-                reader = csv.DictReader(f)
-                for row in reader:
-                    c = Candidata(row["codigo"], row["nombre"], row["edad"], row["institucion"], row["municipio"])
-                    self.candidatas.append(c)
-        except FileNotFoundError:
-            pass
+    def cargar(self, archivo="concurso.txt"):
+
 
 ventana = tk.Tk()
 ventana.title("Concurso")
@@ -86,11 +91,3 @@ boton.pack(pady=5)
 
 boton =tk.Button(ventana, text="Cargar datos", command=cargar_datos)
 boton.pack(pady=5)
-
-self.
-
-
-
-
-
-
